@@ -103,7 +103,7 @@
         return `#DD-${todayCode}-${String(counterNum).padStart(3, '0')}`;
       };
 
-      const [rawText, setRawText] = useState(`Halo Daily Dough, saya *Rendy* ingin memesan menu berikut:
+      const [rawText, setRawText] = useState(`Halo Daily Dough, saya *Syarif* ingin memesan menu berikut:
 
 1. *Croissant - Smoked Beef & Cheese* (1x) = Rp 20.500
 2. *Salt Bread - Milkymond* (2x) = Rp 26.000
@@ -114,7 +114,7 @@ _*(Catatan: PO 2-3 hari terhitung setelah konfirmasi pesanan)*_`);
 
       const [invoiceNumber, setInvoiceNumber] = useState(generateInvoiceNumber(invoiceCounter));
       const [invoiceDate, setInvoiceDate] = useState(getTodayFormatted());
-      const [customerName, setCustomerName] = useState('Rendy');
+      const [customerName, setCustomerName] = useState('Syarif');
       const [poNote, setPoNote] = useState('PO 2-3 Hari terhitung setelah konfirmasi pesanan');
       const [customerNote, setCustomerNote] = useState('-');
       const [shippingFee, setShippingFee] = useState(0);
