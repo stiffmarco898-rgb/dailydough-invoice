@@ -28,6 +28,9 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
 
+  <!-- QRCode Generator Library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
   <style>
     @page {
       size: A4 portrait;
@@ -60,7 +63,7 @@
   <div id="root"></div>
 
   <script type="text/babel">
-    const { useState, useEffect } = React;
+    const { useState, useEffect, useRef } = React;
 
     function App() {
       const getTodayFormatted = () => {
@@ -138,6 +141,75 @@ _*(Catatan: PO 2-3 hari terhitung setelah konfirmasi pesanan)*_`);
       const [syncStatus, setSyncStatus] = useState(''); // 'success' | 'error' | ''
       const [showWebhookConfig, setShowWebhookConfig] = useState(false);
 
+      // Default QRIS Statis DAILY DOUGH, ANEKA PASTRY (Bangkalan) - Tertanam Permanen
+      const DEFAULT_STATIC_QRIS = '00020101021126610014COM.GO-JEK.WWW01189360091435389511360210G5389511360303UMI51440014ID.CO.QRIS.WWW0215ID10264883199180303UMI5204581253033605802ID5925DAILY DOUGH, ANEKA PASTRY6009BANGKALAN61056911162070703A0163042C2B';
+
+      // State untuk Dynamic QRIS
+      const [staticQrisString, setStaticQrisString] = useState(() => {
+        return localStorage.getItem('dd_static_qris') || DEFAULT_STATIC_QRIS;
+      });
+      const [showQrisConfig, setShowQrisConfig] = useState(false);
+      const qrisContainerRef = useRef(null);
+
+      // Sync QRIS string ke localStorage
+      useEffect(() => {
+        localStorage.setItem('dd_static_qris', staticQrisString);
+      }, [staticQrisString]);
+
+      // Fungsi Kalkulasi CRC16-CCITT (Standar Validasi QRIS EMVCo)
+      const calculateCRC16 = (str) => {
+        let crc = 0xFFFF;
+        for (let i = 0; i < str.length; i++) {
+          crc ^= str.charCodeAt(i) << 8;
+          for (let j = 0; j < 8; j++) {
+            if ((crc & 0x8000) !== 0) {
+              crc = ((crc << 1) ^ 0x1021) & 0xFFFF;
+            } else {
+              crc = (crc << 1) & 0xFFFF;
+            }
+          }
+        }
+        return crc.toString(16).toUpperCase().padStart(4, '0');
+      };
+
+      // Konversi QRIS Statis menjadi QRIS Dinamis sesuai Total Pembayaran
+      const generateDynamicQris = (qrisRaw, amount) => {
+        const cleanQris = qrisRaw.trim();
+        if (!cleanQris || !cleanQris.startsWith('000201')) return '';
+
+        try {
+          // Hapus 4 karakter CRC di bagian paling akhir
+          let base = cleanQris.slice(0, -4);
+
+          // Ubah Point of Initiation Method dari Statis (010211) ke Dinamis (010212)
+          base = base.replace('010211', '010212');
+
+          // Hapus Tag 6304 di ujung jika ada
+          if (base.endsWith('6304')) {
+            base = base.slice(0, -4);
+          }
+
+          // Sisipkan Tag 54 (Nominal Transaksi) sebelum Tag 5802ID (Country Code)
+          const nominalStr = Math.max(0, Math.round(amount)).toString();
+          const tag54 = `54${String(nominalStr.length).padStart(2, '0')}${nominalStr}`;
+
+          let payloadWithoutCrc = '';
+          if (base.includes('5802ID')) {
+            const parts = base.split('5802ID');
+            const cleanPart0 = parts[0].replace(/54\d{2}\d+$/, '');
+            payloadWithoutCrc = `${cleanPart0}${tag54}5802ID${parts.slice(1).join('5802ID')}6304`;
+          } else {
+            payloadWithoutCrc = `${base}${tag54}6304`;
+          }
+
+          const crc = calculateCRC16(payloadWithoutCrc);
+          return `${payloadWithoutCrc}${crc}`;
+        } catch (err) {
+          console.error('Error parsing QRIS:', err);
+          return '';
+        }
+      };
+
       // Sync webhook URL ke localStorage
       useEffect(() => {
         localStorage.setItem('dd_sheets_webhook', webhookUrl);
@@ -163,6 +235,26 @@ _*(Catatan: PO 2-3 hari terhitung setelah konfirmasi pesanan)*_`);
 
       const subtotal = items.reduce((sum, item) => sum + (item.qty * item.price), 0);
       const total = subtotal + Number(shippingFee) - Number(discount);
+
+      // Render QR Code otomatis setiap nominal total atau kode QRIS berubah
+      useEffect(() => {
+        if (!qrisContainerRef.current) return;
+        qrisContainerRef.current.innerHTML = '';
+
+        if (staticQrisString && total > 0) {
+          const dynamicPayload = generateDynamicQris(staticQrisString, total);
+          if (dynamicPayload && window.QRCode) {
+            new window.QRCode(qrisContainerRef.current, {
+              text: dynamicPayload,
+              width: 135,
+              height: 135,
+              colorDark: '#1c1917',
+              colorLight: '#ffffff',
+              correctLevel: window.QRCode.CorrectLevel.M
+            });
+          }
+        }
+      }, [staticQrisString, total, activeTab]);
 
       const parseWaText = () => {
         if (!rawText.trim()) return;
@@ -501,6 +593,56 @@ Mohon kirimkan bukti transfer ke WA ini ya Kak. Terima kasih! 🙏✨`;
                     </div>
                   </div>
 
+                  <div>
+                    <label className="block text-xs font-medium text-stone-600 mb-1">Metode Pembayaran</label>
+                    <input
+                      type="text"
+                      value={paymentMethod}
+                      onChange={(e) => setPaymentMethod(e.target.value)}
+                      className="w-full text-xs p-2 border border-stone-200 rounded-lg focus:ring-2 focus:ring-amber-600 outline-none"
+                    />
+                  </div>
+
+                  {/* Pengaturan QRIS Dinamis */}
+                  <div className="bg-stone-50 p-3 rounded-lg border border-stone-200 space-y-2">
+                    <div className="flex justify-between items-center">
+                      <label className="text-xs font-semibold text-amber-950 flex items-center gap-1.5">
+                        📱 QRIS Dinamis (DAILY DOUGH)
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setShowQrisConfig(!showQrisConfig)}
+                        className="text-xs text-amber-800 underline font-medium"
+                      >
+                        {showQrisConfig ? 'Tutup' : (staticQrisString ? '✓ Aktif (Detail)' : '+ Pasang Kode QRIS')}
+                      </button>
+                    </div>
+
+                    {showQrisConfig && (
+                      <div className="space-y-2 pt-1">
+                        <textarea
+                          rows="3"
+                          value={staticQrisString}
+                          onChange={(e) => setStaticQrisString(e.target.value)}
+                          placeholder="Paste teks mentah QRIS di sini..."
+                          className="w-full text-[11px] font-mono p-2 bg-white border border-stone-300 rounded focus:ring-2 focus:ring-amber-600 outline-none"
+                        ></textarea>
+                        <div className="flex justify-between items-center">
+                          <p className="text-[10px] text-stone-500">
+                            NMID: ID1026488319918 • Bangkalan
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => setStaticQrisString(DEFAULT_STATIC_QRIS)}
+                            className="text-[10px] text-amber-800 underline"
+                          >
+                            Reset Default
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
                   {/* Action Tombol Selesai & Increment */}
                   <div className="border-t pt-3 space-y-2">
                     <button
@@ -707,9 +849,29 @@ Mohon kirimkan bukti transfer ke WA ini ya Kak. Terima kasih! 🙏✨`;
                       <div>
                         <p className="font-semibold">Pembayaran:</p>
                         <p className="text-stone-600">{paymentMethod}</p>
+                        {staticQrisString && total > 0 && (
+                          <p className="text-[11px] text-emerald-700 font-medium mt-1">
+                            ✓ Nominal otomatis terisi saat scan QRIS
+                          </p>
+                        )}
                       </div>
-                      <p className="text-stone-400 italic">Terima kasih atas pesanan Anda! 🙏✨</p>
+
+                      {staticQrisString && total > 0 ? (
+                        <div className="flex flex-col items-center bg-white p-2.5 rounded-lg border border-stone-200 shadow-sm">
+                          <span className="text-[10px] font-bold tracking-wider text-stone-800 uppercase mb-1">SCAN QRIS</span>
+                          <div ref={qrisContainerRef} className="flex items-center justify-center"></div>
+                          <span className="text-[10px] font-bold text-amber-950 mt-1">{formatIDR(total)}</span>
+                        </div>
+                      ) : (
+                        <p className="text-stone-400 italic">Terima kasih atas pesanan Anda! 🙏✨</p>
+                      )}
                     </div>
+
+                    {staticQrisString && total > 0 && (
+                      <div className="text-center mt-4">
+                        <p className="text-xs text-stone-400 italic">Terima kasih atas pesanan Anda! 🙏✨</p>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
