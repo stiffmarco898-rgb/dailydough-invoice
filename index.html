@@ -34,7 +34,7 @@
   <style>
     @page {
       size: A4 portrait;
-      margin: 15mm;
+      margin: 12mm;
     }
 
     @media print {
@@ -760,14 +760,14 @@ Mohon kirimkan bukti transfer ke WA ini ya Kak. Terima kasih! 🙏✨`;
                   </div>
                 )}
 
-                <div id="invoice-card-frame" className={`bg-white rounded-xl shadow-md border border-stone-200 p-8 max-w-2xl mx-auto ${activeTab !== 'pdf' ? 'hidden print:block' : 'block'}`}>
+                <div id="invoice-card-frame" className={`bg-white rounded-xl shadow-md border border-stone-200 p-6 max-w-2xl mx-auto ${activeTab !== 'pdf' ? 'hidden print:block' : 'block'}`}>
                   <div id="pdf-invoice-container">
-                    <div className="flex justify-between items-start border-b-2 border-stone-200 pb-6 mb-6">
+                    <div className="flex justify-between items-start border-b-2 border-stone-200 pb-4 mb-4">
                       <div>
                         <h1 className="text-4xl text-stone-900" style={{ fontFamily: '"Playfair Display", Georgia, serif', fontWeight: 700 }}>
                           Daily Dough
                         </h1>
-                        <p className="text-base text-stone-600 mt-1" style={{ fontFamily: '"Playfair Display", Georgia, serif', fontStyle: 'italic' }}>
+                        <p className="text-base text-stone-600 mt-0.5" style={{ fontFamily: '"Playfair Display", Georgia, serif', fontStyle: 'italic' }}>
                           A Little Joy in Every Bite
                         </p>
                       </div>
@@ -799,13 +799,13 @@ Mohon kirimkan bukti transfer ke WA ini ya Kak. Terima kasih! 🙏✨`;
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4 mb-6 bg-stone-50 p-4 rounded border">
+                    <div className="grid grid-cols-2 gap-4 mb-4 bg-stone-50 px-4 py-3 rounded border">
                       <div>
-                        <p className="text-xs font-semibold text-stone-400 uppercase">Diterbitkan Untuk</p>
+                        <p className="text-[11px] font-semibold text-stone-400 uppercase">Diterbitkan Untuk</p>
                         <p className="text-sm font-bold text-stone-800 mt-0.5">Kak {customerName}</p>
                       </div>
                       <div>
-                        <p className="text-xs font-semibold text-stone-400 uppercase">Status & Catatan</p>
+                        <p className="text-[11px] font-semibold text-stone-400 uppercase">Status & Catatan</p>
                         <p className="text-xs text-stone-700 mt-0.5">
                           {poNote && <span>• {poNote}<br/></span>}
                           {customerNote && <span>• Note: {customerNote}</span>}
@@ -813,54 +813,54 @@ Mohon kirimkan bukti transfer ke WA ini ya Kak. Terima kasih! 🙏✨`;
                       </div>
                     </div>
 
-                    <table className="w-full text-left mb-6 border-collapse">
+                    <table className="w-full text-left mb-3 border-collapse">
                       <thead>
-                        <tr className="border-b text-xs text-stone-500 uppercase">
-                          <th className="py-2">Item Menu</th>
-                          <th className="py-2 text-center">Qty</th>
-                          <th className="py-2 text-right">Harga Satuan</th>
-                          <th className="py-2 text-right">Total</th>
+                        <tr className="border-b text-[11px] text-stone-500 uppercase">
+                          <th className="py-1.5">Item Menu</th>
+                          <th className="py-1.5 text-center">Qty</th>
+                          <th className="py-1.5 text-right">Harga Satuan</th>
+                          <th className="py-1.5 text-right">Total</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-stone-100 text-xs">
                         {items.map((item) => (
                           <tr key={item.id}>
-                            <td className="py-3 font-medium text-stone-800">{item.name}</td>
-                            <td className="py-3 text-center">{item.qty}x</td>
-                            <td className="py-3 text-right">{formatIDR(item.price)}</td>
-                            <td className="py-3 text-right font-medium">{formatIDR(item.qty * item.price)}</td>
+                            <td className="py-2 font-medium text-stone-800">{item.name}</td>
+                            <td className="py-2 text-center">{item.qty}x</td>
+                            <td className="py-2 text-right">{formatIDR(item.price)}</td>
+                            <td className="py-2 text-right font-medium">{formatIDR(item.qty * item.price)}</td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
 
-                    <div className="flex justify-end border-t pt-4 mb-6">
-                      <div className="w-1/2 space-y-2 text-xs">
+                    <div className="flex justify-end border-t pt-3 mb-4">
+                      <div className="w-1/2 space-y-1.5 text-xs">
                         <div className="flex justify-between text-stone-600"><span>Subtotal:</span><span>{formatIDR(subtotal)}</span></div>
                         {Number(shippingFee) > 0 && <div className="flex justify-between text-stone-600"><span>Ongkos Kirim:</span><span>{formatIDR(shippingFee)}</span></div>}
                         {Number(discount) > 0 && <div className="flex justify-between text-emerald-700 font-medium"><span>Diskon:</span><span>-{formatIDR(discount)}</span></div>}
-                        <div className="flex justify-between text-sm font-bold border-t pt-2 text-amber-950">
+                        <div className="flex justify-between text-sm font-bold border-t pt-1.5 text-amber-950">
                           <span>Total Pembayaran:</span><span>{formatIDR(total)}</span>
                         </div>
                       </div>
                     </div>
 
                     {/* Bagian QRIS Tengah */}
-                    <div className="border-t border-dashed pt-5 text-xs">
+                    <div className="border-t border-dashed pt-3 text-xs">
                       {staticQrisString && total > 0 && (
-                        <div className="flex flex-col items-center justify-center my-2">
-                          <div className="flex flex-col items-center bg-white p-3.5 rounded-xl border border-stone-200 shadow-sm">
-                            <span className="text-[11px] font-bold tracking-widest text-stone-800 uppercase mb-2">SCAN QRIS</span>
+                        <div className="flex flex-col items-center justify-center my-1">
+                          <div className="flex flex-col items-center bg-white p-3 rounded-xl border border-stone-200 shadow-sm">
+                            <span className="text-[11px] font-bold tracking-widest text-stone-800 uppercase mb-1.5">SCAN QRIS</span>
                             <div ref={qrisContainerRef} className="flex items-center justify-center"></div>
                             <span className="text-xs font-bold text-amber-950 mt-2">{formatIDR(total)}</span>
                           </div>
-                          <p className="text-[11px] text-emerald-700 font-medium mt-2.5 text-center">
+                          <p className="text-[11px] text-emerald-700 font-medium mt-2 text-center">
                             ✓ Nominal otomatis terisi saat scan QRIS
                           </p>
                         </div>
                       )}
 
-                      <div className="text-center mt-8 pt-2">
+                      <div className="text-center mt-5">
                         <p className="text-xs text-stone-400 italic">Terima kasih atas pesanan Anda! 🙏✨</p>
                       </div>
                     </div>
